@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Gummy Factory</title>
+<meta name="claude:search" content="Gummy Factory is an idle tycoon game. You place gummy generators on a grid, they make gummies over time, and you sell the gummies for money to buy more generators. It has a bright candy look. Similar to Cookie Clicker or a factory builder.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#fff1f6;--panel:#fff;--ink:#3a1d33;--mute:#85607a;--line:#f2c9dc;--acc:#e8337c;--accInk:#fff;--cell:#fff7fa;--ok:#1e8a52;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#25131f;--panel:#33192b;--ink:#ffe8f1;--mute:#c79ab3;--line:#5a2b48;--acc:#ff6fa6;--accInk:#2a0f1f;--cell:#2b1424;--ok:#6fe0a4}}
+:root[data-theme="dark"]{--bg:#25131f;--panel:#33192b;--ink:#ffe8f1;--mute:#c79ab3;--line:#5a2b48;--acc:#ff6fa6;--accInk:#2a0f1f;--cell:#2b1424;--ok:#6fe0a4}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 "Trebuchet MS",system-ui,sans-serif;display:flex;justify-content:center;padding:16px 12px}
+main{width:100%;max-width:560px}
+h1{font-size:28px;margin:0 0 10px}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
+.stat{background:var(--panel);border:2px solid var(--line);border-radius:14px;padding:8px 12px}
+.stat small{display:block;color:var(--mute)}
+.stat b{font-size:24px}
+button{font:inherit;color:var(--ink);cursor:pointer}
+button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+#sell{width:100%;background:var(--acc);color:var(--accInk);border:0;border-radius:14px;padding:12px;font-weight:700;font-size:18px;margin-bottom:10px}
+#sell:disabled{opacity:.45;cursor:default}
+.shop{display:grid;grid-template-columns:repeat(auto-fit,minmax(92px,1fr));gap:8px;margin-bottom:10px}
+.item{background:var(--panel);border:2px solid var(--line);border-radius:14px;padding:8px 4px;text-align:center}
+.item.sel{border-color:var(--acc);box-shadow:0 0 0 2px var(--acc)}
+.item.poor{opacity:.55}
+.item .e{font-size:28px;display:block}
+.item small{display:block;color:var(--mute);font-size:12px}
+.wand{width:100%;display:flex;align-items:center;gap:10px;text-align:left;background:var(--panel);border:2px dashed var(--acc);border-radius:14px;padding:8px 12px;margin-bottom:10px}
+.wand .e{font-size:28px}
+.wand small{display:block;color:var(--mute);font-size:13px}
+.wand.poor{opacity:.55}
+.wand.own{border-style:solid;background:var(--cell);cursor:default}
+.event{border-radius:14px;padding:8px 12px;margin-bottom:10px;font-weight:700;background:var(--acc);color:var(--accInk)}
+.event.bad{background:#c62828;color:#fff}
+.event.idle{background:var(--panel);color:var(--mute);border:2px solid var(--line);font-weight:400}
+.event .row{display:flex;justify-content:space-between;flex-wrap:wrap;gap:2px 8px}
+.event .t{font-variant-numeric:tabular-nums;white-space:nowrap}
+.evlist{margin-bottom:10px;background:var(--panel);border:2px solid var(--line);border-radius:14px;padding:8px 12px;font-size:14px}
+.evlist summary{cursor:pointer;font-weight:700}
+.evlist div{margin-top:6px}
+.grid{display:grid;grid-template-columns:repeat(8,1fr);gap:4px;background:var(--panel);border:2px solid var(--line);border-radius:14px;padding:8px}
+.cell{aspect-ratio:1;background:var(--cell);border:1px solid var(--line);border-radius:8px;font-size:clamp(16px,5vw,26px);padding:0;line-height:1}
+.cell:hover{border-color:var(--acc)}
+[hidden]{display:none!important}
+.pets{margin-top:16px}
+.pets h2{font-size:20px;margin:0 0 8px}
+.eggs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px}
+.mt{display:grid;grid-template-columns:70px 1fr;align-items:center;gap:8px;margin:4px 0;font-size:14px}
+.bar{height:10px;border-radius:5px;background:var(--line);overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--acc)}
+.acts{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:8px 0}
+.act{background:var(--acc);color:var(--accInk);border:0;border-radius:10px;padding:8px 4px;font-weight:700;font-size:14px}
+.coll{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:8px}
+.pet{background:var(--panel);border:3px solid var(--line);border-radius:14px;padding:6px 4px;text-align:center}
+.pet.on{background:var(--cell);box-shadow:0 0 0 2px var(--acc)}
+.pet .e{font-size:28px;display:block}
+.pet small{display:block;font-size:12px;color:var(--mute)}
+.info{min-height:2.9em;margin:8px 0 0;font-weight:700;font-size:15px}
+.msg{min-height:1.4em;color:var(--mute);margin:8px 0 0;font-size:14px}
+</style>
+</head>
+<body>
+<main>
+<h1>Gummy Factory</h1>
+<div class="event idle" id="event"></div>
+<div class="event" id="boosts" hidden></div>
+<details class="evlist"><summary>All events</summary><div id="evlist"></div></details>
+<div class="stats">
+  <div class="stat"><small>Cash</small><b id="cash">$20</b></div>
+  <div class="stat"><small>Gummies in stock</small><b id="stock">0</b></div>
+</div>
+<button id="sell" disabled>Sell gummies</button>
+<div class="shop" id="shop"></div>
+<button class="wand" id="wand"></button>
+<button class="wand" id="crate"></button>
+<div class="grid" id="grid"></div>
+<p class="info" id="info"></p>
+<p class="msg" id="msg" aria-live="polite">Pick a generator, then click an empty tile to place it. Right-click a generator to upgrade it (+50% output per level, max level 10). Click a generator to sell it back for half of what you spent on it.</p>
+<section class="pets">
+<h2>Roles</h2>
+<div id="roles"></div>
+</section>
+<section class="pets">
+<h2>Pets</h2>
+<div class="eggs" id="shopEggs"></div>
+<div id="incub" hidden>
+  <b id="eggTitle"></b>
+  <div class="mt"><span>Food</span><div class="bar"><i id="mFood"></i></div></div>
+  <div class="mt"><span>Warmth</span><div class="bar"><i id="mWarm"></i></div></div>
+  <div class="mt"><span>Love</span><div class="bar"><i id="mLove"></i></div></div>
+  <div class="acts"><button class="act" id="aFeed"></button><button class="act" id="aWarm"></button><button class="act" id="aLove">Cuddle (free)</button></div>
+  <div class="mt"><span>Hatching</span><div class="bar"><i id="mHatch"></i></div></div>
+</div>
+<p class="info" id="collTitle"></p>
+<div class="coll" id="coll"></div>
+</section>
+</main>
+<script>
+const TYPES=[
+ {e:"🐻",name:"Bear",base:10,rate:0.4},
+ {e:"🪱",name:"Worm",base:80,rate:3},
+ {e:"💍",name:"Ring",base:600,rate:20},
+ {e:"\ud83d\udc38",name:"Frog",base:4500,rate:130},
+ {e:"\ud83c\udf6d",name:"Lollipop",base:35000,rate:900},
+ {e:"\ud83c\udf69",name:"Donut",base:300000,rate:7000},
+ {e:"\ud83d\ude80",name:"Rocket",base:2500000,rate:55000}
+];
+const COLS=8,ROWS=6,BASE_PRICE=1,WAND_COST=15000,WAND_MULT=5;
+let cash=20,stock=0,sel=0,earned=0,wand=false,ev=null,nextEv=Date.now()+25000,crates=0,boosts={sell:0,prod:0},lastCrate="";
+const grid=Array(COLS*ROWS).fill(null);
+const lvl=Array(COLS*ROWS).fill(1),spent=Array(COLS*ROWS).fill(0);
+let pend=-1,pendT=0,hov=-1;
+const $=id=>document.getElementById(id);
+const owned=t=>grid.filter(g=>g===t).length;
+const cost=t=>Math.ceil(TYPES[t].base*Math.pow(1.15,owned(t))*(roles.mech?0.9:1));
+const fmt=n=>n>=1e6?(n/1e6).toFixed(2)+"M":n>=1e4?(n/1e3).toFixed(1)+"k":Math.floor(n).toLocaleString();
+const fr=n=>n<10?String(+n.toFixed(2)):fmt(n);
+const lm=L=>1+0.5*(L-1);
+const crateCost=()=>1000*Math.pow(2,crates)*(roles.crate?0.7:1);
+const price=()=>BASE_PRICE*(wand?WAND_MULT:1)*((ev&&ev.price)||1)*(Date.now()<boosts.sell?2:1)*(roles.sales?1.25:1);
+const rate=()=>grid.reduce((s,g,i)=>s+(g===null?0:TYPES[g].rate*lm(lvl[i])),0)*((ev&&ev.prod!==undefined)?ev.prod:1)*(Date.now()<boosts.prod?2:1)*(1+petBonus())*roleProd();
+function say(t){$("msg").textContent=t}
+function buildShop(){
+  const s=$("shop");s.innerHTML="";
+  TYPES.forEach((t,i)=>{
+    const b=document.createElement("button");b.className="item";b.id="item"+i;
+    b.innerHTML='<span class="e">'+t.e+'</span><b>'+t.name+'</b><small class="c"></small><small>'+fr(t.rate)+'/sec</small>';
+    b.onclick=()=>{sel=i;render()};s.append(b);
+  });
+}
+function buildGrid(){
+  const g=$("grid");g.innerHTML="";
+  grid.forEach((_,i)=>{
+    const b=document.createElement("button");b.className="cell";b.id="cell"+i;
+    b.onclick=()=>clickCell(i);b.oncontextmenu=e=>{e.preventDefault();hov=i;upgrade(i)};b.onmouseenter=()=>{hov=i;render()};b.onfocus=()=>{hov=i;render()};g.append(b);
+  });
+}
+const MAXLVL=10;
+const upCost=i=>Math.ceil(TYPES[grid[i]].base*3*Math.pow(1.7,lvl[i]-1));
+function upgrade(i){
+  if(grid[i]===null){say("Nothing to upgrade here.");return}
+  if(lvl[i]>=MAXLVL){say("This generator is at max level.");return}
+  const c=upCost(i);
+  if(cash<c){say("Upgrading costs $"+fmt(c)+". Keep selling gummies.");return}
+  cash-=c;spent[i]+=c;lvl[i]++;
+  say(TYPES[grid[i]].name+" upgraded to level "+lvl[i]+" for $"+fmt(c)+".");render();
+}
+function clickCell(i){
+  hov=i;
+  if(grid[i]===null){
+    const c=cost(sel);
+    if(cash<c){say("Not enough cash. Sell some gummies first.");return}
+    cash-=c;grid[i]=sel;say("Placed a "+TYPES[sel].name+" generator.");
+  }else{
+    const t=grid[i];
+    if(lvl[i]>1&&!(pend===i&&Date.now()<pendT)){pend=i;pendT=Date.now()+3000;say("This generator is level "+lvl[i]+". Click again within 3 seconds to sell it.");return}
+    grid[i]=null;
+    const back=Math.floor(cost(t)/2)+Math.floor(spent[i]/2);lvl[i]=1;spent[i]=0;pend=-1;cash+=back;say("Sold the "+TYPES[t].name+" generator for $"+fmt(back)+".");
+  }
+  render();
+}
+function sell(){
+  if(stock<1)return;
+  const n=Math.floor(stock),m=n*price();cash+=m;earned+=m;stock-=n;
+  say("Sold "+fmt(n)+" gummies for $"+fmt(m)+".");render();
+}
+const EVENTS=[
+ {n:"Candy Rush",t:20,prod:2,m:"Generators make double gummies."},
+ {n:"Sugar Craze",t:15,price:2,m:"Gummies sell for double."},
+ {n:"Power Outage",t:10,prod:0,bad:1,m:"Generators are offline."},
+ {n:"Gummy Thief",bad:1,fn:()=>{const lost=Math.floor(stock*(roles.guard?0.05:0.25));stock-=lost;return lost?"A thief stole "+fmt(lost)+" gummies.":"A thief showed up but found no gummies."}},
+ {n:"Gummy Crate",fn:()=>{const g=Math.max(10,Math.round(rate()*30));stock+=g;return "A crate of "+fmt(g)+" gummies fell off a truck."}}
+];
+let upcoming=EVENTS[Math.floor(Math.random()*EVENTS.length)];
+function startEvent(now){
+  const e=upcoming;upcoming=EVENTS[Math.floor(Math.random()*EVENTS.length)];
+  const note=e.fn?e.fn():e.m;
+  ev={n:e.n,until:now+(e.t||4)*1000*(e.n==="Power Outage"&&roles.guard?0.5:1),prod:e.prod,price:e.price,bad:e.bad,instant:!e.t,note};
+  nextEv=ev.until+20000+Math.random()*25000;
+  say(e.n+": "+note);
+}
+const CRATE_SECS=90;
+function buyCrate(){
+  const c=crateCost();
+  if(cash<c){say("A crate costs $"+fmt(c)+". Keep selling gummies.");return}
+  cash-=c;crates++;
+  const empty=grid.map((g,i)=>g===null?i:-1).filter(i=>i>=0).sort(()=>Math.random()-0.5);
+  const pool=[
+   {w:3,f:()=>{const m=Math.round(c*(0.3+Math.random()*0.9));cash+=m;return "$"+fmt(m)+" in cash"}},
+   {w:2,f:()=>{boosts.sell=Math.max(Date.now(),boosts.sell)+CRATE_SECS*1000;return "a Sell Booster: gummies sell for 2x for 90 seconds"}},
+   {w:2,f:()=>{boosts.prod=Math.max(Date.now(),boosts.prod)+CRATE_SECS*1000;return "a Production Booster: 2x gummies for 90 seconds"}},
+   {w:2,f:()=>{const g=Math.max(50,Math.round(rate()*60));stock+=g;return "a stash of "+fmt(g)+" gummies"}}
+  ];
+  if(!wand&&c>=WAND_COST/2)pool.push({w:1,f:()=>{wand=true;return "the Sell Wand: gummies sell for 5x forever"}});
+  if(empty.length)pool.push({w:2,f:()=>{const n=Math.min(3,empty.length);for(let k=0;k<n;k++)grid[empty[k]]=1;return n+" free Worm generator"+(n>1?"s":"")}});
+  let r=Math.random()*pool.reduce((s,p)=>s+p.w,0),pick=pool[0];
+  for(const p of pool){if(r<p.w){pick=p;break}r-=p.w}
+  lastCrate=pick.f();
+  say("Crate opened! You got "+lastCrate+".");render();
+}
+const MAXPETS=3;
+const RAR=[{n:"Common",b:0.03,c:"#7d8a99"},{n:"Uncommon",b:0.06,c:"#2e9e5b"},{n:"Rare",b:0.12,c:"#2f6fe0"},{n:"Epic",b:0.25,c:"#a13de0"},{n:"Legendary",b:0.5,c:"#e8a100"}];
+const SP=[
+ {e:"🐥",n:"Chick",r:0},{e:"🐰",n:"Bunny",r:0},
+ {e:"🦊",n:"Fox",r:1},{e:"🐼",n:"Panda",r:1},
+ {e:"🦉",n:"Owl",r:2},{e:"🐙",n:"Octopus",r:2},
+ {e:"🐺",n:"Wolf",r:3},{e:"🐲",n:"Dragon",r:3},
+ {e:"🦄",n:"Unicorn",r:4},{e:"🦚",n:"Peacock",r:4}
+];
+const EGGS=[
+ {e:"🥚",n:"Plain Egg",cost:2500,feed:25,warm:100,w:[60,25,10,4,1]},
+ {e:"✨",n:"Golden Egg",cost:40000,feed:250,warm:1000,w:[20,35,28,13,4]}
+];
+const pets=[];
+let egg=null,coolT=0;
+const setH=(el,h)=>{if(el.dataset.h!==h){el.dataset.h=h;el.innerHTML=h}};
+function petBonus(){return pets.reduce((s,p)=>s+(p.on?RAR[SP[p.s].r].b:0),0)}
+function buildPets(){
+  const s=$("shopEggs");
+  EGGS.forEach((E,i)=>{
+    const b=document.createElement("button");b.className="item";b.id="egg"+i;
+    b.innerHTML='<span class="e">'+E.e+'</span><b>'+E.n+'</b><small>$'+fmt(E.cost)+'</small><small>Legendary chance '+E.w[4]+'%</small>';
+    b.onclick=()=>buyEgg(i);s.append(b);
+  });
+  $("aFeed").onclick=()=>care("food");$("aWarm").onclick=()=>care("warm");$("aLove").onclick=()=>care("love");
+  $("coll").onclick=e=>{const b=e.target.closest("button");if(b)toggleEquip(+b.dataset.i)};
+}
+function buyEgg(t){
+  const E=EGGS[t];
+  if(egg){say("You already have an egg hatching.");return}
+  if(cash<E.cost){say("A "+E.n+" costs $"+fmt(E.cost)+".");return}
+  cash-=E.cost;egg={t,food:50,warm:50,love:50,prog:0};
+  say("You got a "+E.n+". Keep it fed, warm and loved so it can hatch.");render();
+}
+function care(k){
+  if(!egg)return;
+  const E=EGGS[egg.t];
+  if(k==="food"){if(stock<E.feed){say("Feeding costs "+fmt(E.feed)+" gummies.");return}stock-=E.feed;egg.food=Math.min(100,egg.food+35)}
+  else if(k==="warm"){if(cash<E.warm){say("Warming costs $"+fmt(E.warm)+".");return}cash-=E.warm;egg.warm=Math.min(100,egg.warm+35)}
+  else{if(Date.now()<coolT)return;coolT=Date.now()+800;egg.love=Math.min(100,egg.love+12)}
+  render();
+}
+function petTick(dt){
+  if(!egg)return;
+  dt=Math.min(dt,1);
+  egg.food=Math.max(0,egg.food-dt);egg.warm=Math.max(0,egg.warm-dt);egg.love=Math.max(0,egg.love-1.5*dt);
+  if(egg.food>=25&&egg.warm>=25&&egg.love>=25){egg.prog+=(roles.keeper?2.25:1.5)*dt;if(egg.prog>=100)hatch()}
+}
+function hatch(){
+  const E=EGGS[egg.t];
+  let r=Math.random()*100,rar=0;
+  for(let k=0;k<E.w.length;k++){if(r<E.w[k]){rar=k;break}r-=E.w[k]}
+  const opts=SP.map((s,i)=>s.r===rar?i:-1).filter(i=>i>=0);
+  const s=opts[Math.floor(Math.random()*opts.length)];
+  const on=pets.filter(p=>p.on).length<MAXPETS;
+  pets.push({s,on});egg=null;
+  say("Your egg hatched! It's a "+RAR[rar].n+" "+SP[s].n+": +"+Math.round(RAR[rar].b*100)+"% production."+(on?" It is equipped.":" Unequip another pet to use it."));
+}
+function toggleEquip(i){
+  const p=pets[i];
+  if(p.on)p.on=false;
+  else if(pets.filter(q=>q.on).length>=MAXPETS){say("You can equip "+MAXPETS+" pets. Unequip one first.");return}
+  else p.on=true;
+  render();
+}
+function renderPets(){
+  $("shopEggs").hidden=!!egg;
+  EGGS.forEach((E,i)=>$("egg"+i).classList.toggle("poor",cash<E.cost));
+  $("incub").hidden=!egg;
+  if(egg){
+    const E=EGGS[egg.t],ok=egg.food>=25&&egg.warm>=25&&egg.love>=25;
+    $("eggTitle").textContent=E.e+" "+E.n+": "+Math.floor(egg.prog)+"% hatched"+(ok?"":" (paused until Food, Warmth and Love are all above 25)");
+    $("mFood").style.width=egg.food+"%";$("mWarm").style.width=egg.warm+"%";$("mLove").style.width=egg.love+"%";$("mHatch").style.width=egg.prog+"%";
+    $("aFeed").textContent="Feed: "+fmt(E.feed)+" gummies";
+    $("aWarm").textContent="Warm: $"+fmt(E.warm);
+  }
+  const n=pets.filter(p=>p.on).length;
+  $("collTitle").textContent=pets.length?"Your pets: "+n+" of "+MAXPETS+" equipped, +"+Math.round(petBonus()*100)+"% production. Click a pet to equip or unequip it.":"No pets yet. Buy an egg, care for it and it will hatch into a pet that boosts production.";
+  setH($("coll"),pets.map((p,i)=>{const s=SP[p.s],R=RAR[s.r];return '<button class="pet'+(p.on?' on':'')+'" data-i="'+i+'" style="border-color:'+R.c+'"><span class="e">'+s.e+'</span><b>'+s.n+'</b><small>'+R.n+' +'+Math.round(R.b*100)+'%</small></button>'}).join(""));
+}
+const ROLES=[
+ {id:"sales",e:"💼",n:"Salesperson",cost:8000,d:"Gummies sell for 25% more."},
+ {id:"mech",e:"🔧",n:"Mechanic",cost:20000,d:"New generators cost 10% less."},
+ {id:"keeper",e:"🐾",n:"Pet Keeper",cost:30000,d:"Eggs hatch 50% faster."},
+ {id:"guard",e:"🛡️",n:"Security Guard",cost:50000,d:"Gummy Thieves steal 5% instead of 25%, and Power Outages last half as long."},
+ {id:"crate",e:"🎁",n:"Crate Broker",cost:60000,d:"Monthly Crates cost 30% less."},
+ {id:"mgr",e:"📋",n:"Manager",cost:100000,d:"Generators make 15% more gummies."},
+ {id:"ceo",e:"👑",n:"CEO",cost:1500000,req:"mgr",d:"Generators make another 50% more gummies."}
+];
+const roles={};
+function roleProd(){return 1+(roles.mgr?0.15:0)+(roles.ceo?0.5:0)}
+function buildRoles(){
+  const box=$("roles");
+  ROLES.forEach((R,i)=>{
+    const b=document.createElement("button");b.className="wand";b.id="role"+i;b.onclick=()=>buyRole(i);box.append(b);
+  });
+}
+function buyRole(i){
+  const R=ROLES[i];
+  if(roles[R.id])return;
+  if(R.req&&!roles[R.req]){say("Buy the "+ROLES.find(x=>x.id===R.req).n+" role first.");return}
+  if(cash<R.cost){say("The "+R.n+" role costs $"+fmt(R.cost)+".");return}
+  cash-=R.cost;roles[R.id]=true;say("You bought the "+R.n+" role. "+R.d);render();
+}
+function renderRoles(){
+  ROLES.forEach((R,i)=>{
+    const b=$("role"+i),own=!!roles[R.id],locked=R.req&&!roles[R.req];
+    b.classList.toggle("own",own);b.classList.toggle("poor",!own&&(locked||cash<R.cost));
+    setH(b,'<span class="e">'+R.e+'</span><span><b>'+R.n+(own?' (owned)':': $'+fmt(R.cost))+'</b><small>'+R.d+(locked?' Requires the '+ROLES.find(x=>x.id===R.req).n+' role.':'')+'</small></span>');
+  });
+}
+const EVDESC={
+ "Candy Rush":"Lasts 20 seconds. Generators make double gummies.",
+ "Sugar Craze":"Lasts 15 seconds. Gummies sell for double.",
+ "Power Outage":"Lasts 10 seconds. Generators make nothing.",
+ "Gummy Thief":"Steals 25% of your unsold gummies.",
+ "Gummy Crate":"Gives you free gummies, about 30 seconds of production."
+};
+function buildEvList(){
+  $("evlist").innerHTML=EVENTS.map(e=>'<div><b>'+e.n+(e.bad?' (bad)':' (good)')+':</b> '+EVDESC[e.n]+'</div>').join("")+'<div>Events start at random. The Security Guard role softens the Gummy Thief and Power Outage.</div>';
+}
+function buyWand(){
+  if(wand)return;
+  if(cash<WAND_COST){say("The Sell Wand costs $"+fmt(WAND_COST)+". Keep selling gummies.");return}
+  cash-=WAND_COST;wand=true;say("You got the Sell Wand. Every gummy now sells for $"+price()+".");render();
+}
+function render(){
+  $("cash").textContent="$"+fmt(cash);
+  renderPets();renderRoles();
+  const eb=$("event"),nowT=Date.now();
+  const tm=s=>s<60?s+"s":Math.floor(s/60)+"m "+(s%60)+"s";
+  const toNext=Math.max(0,Math.ceil((nextEv-nowT)/1000));
+  let cur='<b>Now: no event</b>';
+  if(ev){const left=Math.max(0,Math.ceil((ev.until-nowT)/1000));cur='<b>Now: '+ev.n+'</b>'+(ev.instant?'<span>'+ev.note+'</span>':'<span class="t">'+tm(left)+' left</span>')}
+  eb.className="event"+(ev?(ev.bad?" bad":""):" idle");
+  eb.innerHTML='<div class="row">'+cur+'</div><div class="row"><b>Next: '+upcoming.n+'</b><span class="t">in '+tm(toNext)+'</span></div>';
+  const inf=$("info");
+  if(hov>=0&&grid[hov]!==null){
+    const t=TYPES[grid[hov]],L=lvl[hov],uc=L<MAXLVL?upCost(hov):0;
+    const sv=Math.floor(Math.ceil(t.base*Math.pow(1.15,owned(grid[hov])-1)*(roles.mech?0.9:1))/2)+Math.floor(spent[hov]/2);
+    inf.textContent=t.name+", level "+L+" of "+MAXLVL+": makes "+fr(t.rate*lm(L))+"/sec. "+(L<MAXLVL?"Right-click to upgrade for $"+fmt(uc)+" (+"+fr(t.rate*0.5)+"/sec)."+(cash<uc?" You need $"+fmt(uc-cash)+" more.":""):"Max level.")+" Click to sell for $"+fmt(sv)+".";
+  }else inf.textContent="Hover over a generator to see its level, upgrade cost and sell value.";
+  const cb=$("crate"),cc=crateCost();
+  cb.classList.toggle("poor",cash<cc);
+  const ch='<span class="e">\ud83d\udce6</span><span><b>Monthly Crate: $'+fmt(cc)+'</b><small>One surprise inside. Price doubles each time.</small>'+(lastCrate?'<small>Last crate: '+lastCrate+'</small>':'')+'</span>';
+  if(cb.dataset.h!==ch){cb.dataset.h=ch;cb.innerHTML=ch}
+  const bn=Date.now(),bl=[];
+  if(bn<boosts.sell)bl.push("Sell Booster 2x: "+Math.ceil((boosts.sell-bn)/1000)+"s");
+  if(bn<boosts.prod)bl.push("Production Booster 2x: "+Math.ceil((boosts.prod-bn)/1000)+"s");
+  $("boosts").hidden=!bl.length;$("boosts").textContent=bl.join("   ");
+  const w=$("wand");
+  w.classList.toggle("own",wand);w.classList.toggle("poor",!wand&&cash<WAND_COST);
+  const wh='<span class="e">🪄</span><span><b>'+(wand?"Sell Wand (owned)":"Sell Wand: $"+fmt(WAND_COST))+'</b><small>'+(wand?"Gummies sell for $"+price()+" each":"Makes every gummy sell for "+WAND_MULT+"x")+'</small></span>';
+  if(w.dataset.h!==wh){w.dataset.h=wh;w.innerHTML=wh}
+  $("stock").textContent=fmt(stock)+"  (+"+fr(rate())+"/sec)";
+  const n=Math.floor(stock);
+  $("sell").disabled=n<1;
+  $("sell").textContent=n<1?"No gummies to sell yet":"Sell "+fmt(n)+" gummies for $"+fmt(n*price());
+  TYPES.forEach((t,i)=>{
+    const b=$("item"+i);
+    b.classList.toggle("sel",i===sel);
+    b.classList.toggle("poor",cash<cost(i));
+    b.querySelector(".c").textContent="$"+fmt(cost(i));
+  });
+  grid.forEach((g,i)=>{
+    const b=$("cell"+i);
+    b.innerHTML=g===null?"":TYPES[g].e+(lvl[i]>1?"<sup>"+lvl[i]+"</sup>":"");
+    b.setAttribute("aria-label",g===null?"Empty tile":TYPES[g].name+" generator, level "+lvl[i]);
+    b.title=g===null?"":"Level "+lvl[i]+". Right-click to upgrade"+(lvl[i]<MAXLVL?" for $"+fmt(upCost(i)):" (max level)")+". Click to sell.";
+  });
+}
+buildShop();buildGrid();buildPets();buildRoles();buildEvList();render();
+let last=Date.now();
+setInterval(()=>{
+  const now=Date.now(),dt=(now-last)/1000;last=now;
+  if(ev&&now>=ev.until){if(!ev.instant)say(ev.n+" is over.");ev=null}
+  else if(!ev&&now>=nextEv)startEvent(now);
+  petTick(dt);
+  stock+=rate()*dt;render();
+},200);
+$("sell").onclick=sell;
+$("wand").onclick=buyWand;
+$("crate").onclick=buyCrate;
+</script>
+</body>
+</html>
